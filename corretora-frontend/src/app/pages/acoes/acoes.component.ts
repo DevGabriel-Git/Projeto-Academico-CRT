@@ -6,6 +6,7 @@ import { Subscription } from 'rxjs';
 import { Acao } from '../../models/models';
 import { PortfolioStore } from '../../services/portfolio-store.service';
 import { AcaoService } from '../../services/acao.service';
+import { AuthService } from '../../services/auth.service';
 import { UiPreferences } from '../../services/ui-preferences.service';
 import { IconComponent } from '../../shared/icon.component';
 import { MoneyPipe } from '../../shared/money.pipe';
@@ -38,7 +39,11 @@ export class AcoesComponent implements OnInit, OnDestroy {
     public store: PortfolioStore,
     private api: AcaoService,
     public ui: UiPreferences,
+    private auth: AuthService,
   ) {}
+  get isAdmin(): boolean {
+    return this.auth.isAdmin();
+  }
   ngOnInit(): void {
     this.store.load();
   }
@@ -51,6 +56,7 @@ export class AcoesComponent implements OnInit, OnDestroy {
       .stocks()
       .filter(
         (stock) =>
+          (!this.isAdmin || stock.catalogo) &&
           (!this.market || stock.mercado === this.market) &&
           (!this.onlyFavorites || this.ui.favorites().includes(stock.id)) &&
           `${stock.ticker} ${stock.nomeEmpresa}`.toLowerCase().includes(query),
@@ -69,6 +75,7 @@ export class AcoesComponent implements OnInit, OnDestroy {
     );
   }
   explore(): void {
+    if (!this.isAdmin) return;
     this.catalogOpen = true;
     this.catalogLoading.set(true);
     this.catalogError.set('');
@@ -93,13 +100,14 @@ export class AcoesComponent implements OnInit, OnDestroy {
     this.selectedMarket = item.mercado;
   }
   openCreate(): void {
+    if (!this.isAdmin) return;
     this.ticker = '';
     this.brokerCnpj = '';
     this.error.set('');
     this.modal = true;
   }
   save(): void {
-    if (this.saving()) return;
+    if (!this.isAdmin || this.saving()) return;
     if (!/^[A-Za-z0-9.^-]{1,20}$/.test(this.ticker.trim()) || !this.brokerCnpj) {
       this.error.set('Informe um ticker válido e selecione a corretora.');
       return;
@@ -128,7 +136,7 @@ export class AcoesComponent implements OnInit, OnDestroy {
     );
   }
   refresh(stock: Acao): void {
-    if (this.refreshing().includes(stock.id)) return;
+    if (!this.isAdmin || !stock.catalogo || this.refreshing().includes(stock.id)) return;
     this.refreshing.update((ids) => [...ids, stock.id]);
     this.requests.add(
       this.api.atualizarCotacao(stock.id).subscribe({

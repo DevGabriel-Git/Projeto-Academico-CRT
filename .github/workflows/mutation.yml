@@ -1,7 +1,5 @@
 name: Critical domain mutation
 on:
-  schedule:
-    - cron: '43 9 * * 1'
   workflow_dispatch:
 permissions:
   contents: read

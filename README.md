@@ -3,38 +3,31 @@
 Projeto acadêmico da UniFEF, da disciplina de Sistemas da Informação, com o professor Jefferson.
 **Autores:** Gabriel Pereira, Rian Araújo e Paulo Candido.
 
-O CRT permite cadastrar corretoras e ações, registrar compras e vendas e acompanhar a carteira e o histórico de cada usuário. O site tem temas claro e escuro. O administrador possui uma área para consultar usuários; as carteiras continuam privadas.
+Administradores cadastram corretoras e ativos no catálogo e gerenciam contas em **Administração**. Usuários consultam o catálogo, adicionam ativos à própria carteira por meio de compras e acompanham suas vendas e seu histórico.
 
 ## Comece por aqui
 
-Para rodar no Windows com Docker, siga os passos abaixo. Você precisa de:
+Para rodar no Windows, abra o **Docker Desktop** e aguarde o mecanismo Linux iniciar. O Compose sobe o site, a API e o PostgreSQL 17. Java e Node são instalados dentro das imagens durante o build.
 
-- **Docker Desktop aberto**, com o mecanismo Linux em execução.
-- **PostgreSQL instalado e em execução no seu computador**, na porta 5432.
-- Um banco chamado **corretora**, com usuário e senha de acesso.
-
-O Docker deste projeto sobe o site e a API. **Ele não instala nem inicia o PostgreSQL.** Java e Node são instalados dentro das imagens durante o build; você só precisa instalá-los no computador se quiser desenvolver sem Docker.
+Na primeira execução, o PostgreSQL cria um banco `corretora` em um volume do Docker. As migrações Flyway preparam o esquema. Os dados persistem após `docker compose down`. Se você já usa um PostgreSQL no Windows, as contas e carteiras desse banco continuam nele.
 
 ### 1. Prepare o arquivo .env
 
 Abra o PowerShell na pasta `Projeto-Academico-CRT`, onde está o arquivo `docker-compose.yml`.
 
-Se ainda não existir um `.env`, crie uma cópia do exemplo:
+Abra o `.env` no editor. Se o arquivo ainda não existir, crie-o e use os campos da tabela abaixo, com uma entrada `NOME=valor` por linha.
 
 ```powershell
-Copy-Item .env.example .env
 notepad .env
 ```
-
-Se o arquivo já existir, apenas abra-o com `notepad .env`. Não substitua sua configuração atual pelo exemplo.
 
 Preencha os campos:
 
 | Campo | O que colocar |
 |---|---|
-| `DB_USER` | Usuário do seu PostgreSQL. |
+| `DB_USER` | Usuário criado pelo PostgreSQL na primeira inicialização do volume. |
 | `DB_PASSWORD` | Senha desse usuário. |
-| `DB_URL` | Endereço do banco para execução fora do Docker. No Compose, o endereço usado é `host.docker.internal:5432/corretora`. |
+| `DB_URL` | Endereço do banco para execução fora do Docker. No Compose, a API usa `postgres:5432/corretora`. |
 | `JWT_SECRET` | Chave aleatória usada para proteger o login. Deve ser Base64 de pelo menos 32 bytes aleatórios. |
 | `BRAPI_TOKEN`, `TWELVEDATA_KEY`, `ALPHAVANTAGE_KEY` | Chaves dos serviços de cotação. Veja a seção de integrações abaixo. |
 
@@ -55,7 +48,7 @@ Em uma instalação existente, mantenha sua chave atual se ela já for segura. T
 ### 2. Inicie o sistema
 
 ```powershell
-docker compose up -d --build
+docker compose up -d --build --wait
 ```
 
 O primeiro build pode levar alguns minutos. Depois, abra:
@@ -111,7 +104,7 @@ A recuperação automática de senha está indisponível por escolha do respons�
 | NVD | Verificar vulnerabilidades das dependências. | Chave configurada como secret criptografado no GitHub Actions. |
 | OpenAI | Revisão consultiva de código em workflow manual. | Não ativada, por escolha do titular. |
 
-Enquanto não quiser usar cotações, mantenha os campos de token com os marcadores do exemplo. Isso permite iniciar a aplicação, mas **não fornece cotações reais nem garante sucesso nas operações que consultam esses serviços**. Não há cotação fictícia automática para substituir uma falha.
+Enquanto não quiser usar cotações, mantenha `BRAPI_TOKEN`, `TWELVEDATA_KEY` e `ALPHAVANTAGE_KEY` com valor vazio. O site inicia, e as operações que consultam esses serviços dependem de credenciais válidas.
 
 Chaves antigas de Brapi/Twelve Data apareceram no histórico do Git e precisam ser revogadas nos painéis dos provedores, mesmo que ainda funcionem. Apagar ou substituir o valor no `.env` não revoga uma chave. Não envie chaves pelo chat nem faça commit do `.env`.
 
@@ -120,7 +113,7 @@ Chaves antigas de Brapi/Twelve Data apareceram no histórico do Git e precisam s
 | Problema | O que conferir |
 |---|---|
 | Erro com `dockerDesktopLinuxEngine` | Abra o Docker Desktop e aguarde o mecanismo Linux iniciar. |
-| API não conecta ao banco | Confira PostgreSQL ativo, banco `corretora`, usuário e senha. O container também precisa ter permissão de conexão ao PostgreSQL do host. |
+| API não conecta ao banco | Confira `docker compose ps` e `docker compose logs --tail=100 postgres backend`. Use as mesmas credenciais com que o volume foi inicializado. |
 | Porta ocupada | Altere `BACKEND_PORT` ou `FRONTEND_PORT` no `.env` e execute o Compose novamente. |
 | Login de administrador não funciona | Use a conta criada no mesmo banco do backend. O banco H2 de desenvolvimento é separado do PostgreSQL do Docker. |
 | Cotação falha | Confira se deseja ativar o provedor, se a chave é válida e se o serviço está disponível. |

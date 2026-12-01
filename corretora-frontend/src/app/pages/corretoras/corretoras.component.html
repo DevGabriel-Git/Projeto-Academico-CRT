@@ -2,12 +2,12 @@
   <header class="page-heading">
     <div>
       <p class="eyebrow">Tudo no seu lugar</p>
-      <h1>Minhas corretoras</h1>
-      <p>As instituições que fazem parte da sua jornada de investimentos.</p>
+      <h1>Corretoras disponíveis</h1>
+      <p>Consulte as corretoras disponíveis para suas operações.</p>
     </div>
-    <button class="button primary" (click)="openCreate()">
-      <crt-icon name="plus" />Adicionar corretora
-    </button>
+    @if (isAdmin) {
+      <button class="button primary" (click)="openCreate()"><crt-icon name="plus" />Cadastrar corretora</button>
+    }
   </header>
   @if (store.error()) {
     <p class="notice error" role="alert">
@@ -58,14 +58,16 @@
             </dd>
           </dl>
           <div class="card-actions">
-            <a routerLink="/acoes" class="text-button">Ver meus ativos <crt-icon name="arrow" /></a
-            ><button
+            <a routerLink="/acoes" class="text-button">Ver ativos <crt-icon name="arrow" /></a>
+            @if (isAdmin && broker.catalogo) {
+            <button
               class="icon-button"
               [attr.aria-label]="'Remover ' + (broker.nomeFantasia || broker.razaoSocial)"
               (click)="confirmDelete(broker)"
             >
               <crt-icon name="close" />
             </button>
+            }
           </div>
         </article>
       }
@@ -77,10 +79,11 @@
         {{ query || status ? 'Nenhuma corretora para esse filtro' : 'Seu portfólio começa aqui' }}
       </h2>
       <p>
-        Adicione uma corretora pelo CNPJ. As informações disponíveis serão consultadas
-        automaticamente.
+        As corretoras cadastradas pela administração aparecem aqui.
       </p>
-      <button class="button primary" (click)="openCreate()">Adicionar corretora</button>
+      @if (isAdmin) {
+        <button class="button primary" (click)="openCreate()">Cadastrar corretora</button>
+      }
     </div>
   }
   <p class="hint" style="margin-top: 24px">
@@ -88,7 +91,7 @@
     irregularidade da instituição.
   </p>
 </section>
-<crt-dialog [open]="modal" title="Adicionar corretora" [busy]="saving()" (dismissed)="modal = false"
+<crt-dialog [open]="isAdmin && modal" title="Cadastrar corretora" [busy]="saving()" (dismissed)="modal = false"
   ><div class="stack">
     <label class="field"
       >CNPJ da instituição<input
@@ -108,7 +111,7 @@
   <footer class="dialog-footer">
     <button class="button" [disabled]="saving()" (click)="modal = false">Cancelar</button
     ><button class="button primary" [disabled]="saving()" (click)="save()">
-      {{ saving() ? 'Consultando...' : 'Adicionar corretora' }}
+      {{ saving() ? 'Consultando...' : 'Cadastrar corretora' }}
     </button>
   </footer></crt-dialog
 >
@@ -118,7 +121,7 @@
   [busy]="saving()"
   (dismissed)="deleting = null"
   ><p class="hint">
-    {{ deleting?.nomeFantasia || deleting?.razaoSocial }} será removida do seu cadastro. Vínculos
+    {{ deleting?.nomeFantasia || deleting?.razaoSocial }} será removida do catálogo. Vínculos
     existentes podem impedir a exclusão.
   </p>
   @if (error()) {

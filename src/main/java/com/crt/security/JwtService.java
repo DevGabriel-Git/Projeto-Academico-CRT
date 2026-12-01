@@ -1,5 +1,6 @@
 package com.crt.security;
 
+import com.crt.entity.Usuario;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
@@ -39,18 +40,23 @@ public class JwtService {
                 .getBody();
     }
 
-    private Boolean isTokenExpired(String token) {
-        return extractExpiration(token).before(new Date());
-    }
-
     public Boolean validateToken(String token, UserDetails userDetails) {
-        final String username = extractUsername(token);
-        return (username.equals(userDetails.getUsername()) && !isTokenExpired(token));
+        var claims = extractAllClaims(token);
+        return userDetails instanceof Usuario usuario
+                && claims.getSubject().equals(usuario.getUsername())
+                && String.valueOf(usuario.getId()).equals(claims.get("uid", String.class))
+                && java.util.Objects.equals(
+                        usuario.getVersaoSessao(), claims.get("session", String.class))
+                && !claims.getExpiration().before(new Date());
     }
 
-    public String generateToken(String userName) {
+    public String generateToken(Usuario usuario) {
         Map<String, Object> claims = new HashMap<>();
-        return createToken(claims, userName);
+        claims.put("uid", String.valueOf(usuario.getId()));
+        if (usuario.getVersaoSessao() != null) {
+            claims.put("session", usuario.getVersaoSessao());
+        }
+        return createToken(claims, usuario.getUsername());
     }
 
     private String createToken(Map<String, Object> claims, String userName) {

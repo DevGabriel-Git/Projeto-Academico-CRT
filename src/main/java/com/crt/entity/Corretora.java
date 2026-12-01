@@ -23,6 +23,7 @@ public class Corretora {
     private Long id;
 
     private String cnpj;
+    private String catalogoCnpj;
     private String razaoSocial;
     private String nomeFantasia;
     private String cep;

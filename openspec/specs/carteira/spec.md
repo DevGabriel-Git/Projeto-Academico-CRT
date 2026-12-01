@@ -8,6 +8,8 @@ Proteger patrimônio e histórico por usuário e manter cálculo monetário cons
 ### Requirement: Operação de compra
 O sistema SHALL calcular a posição e registrar um histórico para cada compra válida.
 
+Novas posições exigem um ativo do catálogo cadastrado pela administração. Posições legadas continuam acessíveis ao titular.
+
 #### Scenario: Compra com histórico
 - **GIVEN** uma carteira vazia e cotação 30,00
 - **WHEN** o titular compra 10 unidades

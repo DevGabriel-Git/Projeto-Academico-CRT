@@ -6,7 +6,7 @@ REQUIRED_CHECKS = (
     "user_admin_403", "admin_users_200", "user_metrics_403", "admin_metrics_200",
     "registration_cannot_elevate", "nonempty_user_a", "nonempty_user_b",
     "cross_wallet_404", "cross_history_404", "admin_private_404", "cross_broker_404",
-    "cross_stock_404", "cross_delete_404", "cross_operation_404", "operation_rollback",
+    "cross_stock_404", "user_delete_403", "cross_operation_404", "operation_rollback",
     "own_history_200", "no_private_fields", "error_without_internals",
 )
 

@@ -6,7 +6,7 @@
   (dismissed)="dismissed.emit()"
 >
   @if (!store.brokers().length) {
-    <div class="notice">Cadastre uma corretora e um ativo antes de operar.</div>
+    <div class="notice">As corretoras e os ativos aparecem aqui quando a administração os cadastra.</div>
   }
   <p class="step-label">{{ review ? '02 — Revise e confirme' : '01 — Defina sua operação' }}</p>
   @if (!review) {

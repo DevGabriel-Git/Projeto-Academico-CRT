@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { of } from 'rxjs';
 import { AcaoService } from '../../services/acao.service';
+import { AuthService } from '../../services/auth.service';
 import { PortfolioStore } from '../../services/portfolio-store.service';
 import { AcoesComponent } from './acoes.component';
 
@@ -11,6 +12,7 @@ describe('catalogo de ativos', () => {
     TestBed.configureTestingModule({
       imports: [AcoesComponent],
       providers: [
+        { provide: AuthService, useValue: { isAdmin: () => true } },
         {
           provide: PortfolioStore,
           useValue: { load: vi.fn(), stocks: signal([]), brokers: signal([]) },

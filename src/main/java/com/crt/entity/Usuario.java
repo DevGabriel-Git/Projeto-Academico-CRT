@@ -37,6 +37,10 @@ public class Usuario implements UserDetails {
     @Builder.Default
     private Perfil perfil = Perfil.USER;
 
+    @Column(length = 36)
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    private String versaoSessao;
+
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
         return List.of(

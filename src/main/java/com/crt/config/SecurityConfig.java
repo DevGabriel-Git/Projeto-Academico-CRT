@@ -9,6 +9,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -66,6 +67,14 @@ public class SecurityConfig {
                 .requestMatchers("/auth/login", "/auth/register")
                 .permitAll()
                 .requestMatchers("/admin/**", "/actuator/prometheus")
+                .hasRole("ADMIN")
+                .requestMatchers(HttpMethod.POST, "/corretoras", "/acoes")
+                .hasRole("ADMIN")
+                .requestMatchers(HttpMethod.DELETE, "/corretoras/*")
+                .hasRole("ADMIN")
+                .requestMatchers(HttpMethod.PUT, "/acoes/*/atualizar-cotacao")
+                .hasRole("ADMIN")
+                .requestMatchers("/acoes/disponiveis")
                 .hasRole("ADMIN")
                 .requestMatchers("/swagger-ui/**", "/v3/api-docs/**", "/actuator/health")
                 .permitAll()

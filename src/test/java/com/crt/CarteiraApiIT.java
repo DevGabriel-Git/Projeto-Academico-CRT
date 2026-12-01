@@ -63,15 +63,14 @@ class CarteiraApiIT {
                                 .cpf("12345678902")
                                 .senha("hash")
                                 .build());
-        token = jwt.generateToken(usuario.getEmail());
-        outroToken = jwt.generateToken(outro.getEmail());
+        token = jwt.generateToken(usuario);
+        outroToken = jwt.generateToken(outro);
         var corretora = new Corretora();
-        corretora.setUsuario(usuario);
         corretora.setCnpj("12345678000190");
+        corretora.setCatalogoCnpj(corretora.getCnpj());
         corretora = corretoras.save(corretora);
         corretoraId = corretora.getId();
         var acao = new Acao();
-        acao.setUsuario(usuario);
         acao.setCorretora(corretora);
         acao.setTicker("PETR4");
         acao.setMercado("BR");
@@ -105,18 +104,31 @@ class CarteiraApiIT {
 
     @Test
     void corretorasEAtivosAlheiosRetornamNaoEncontradoParaUsuarioEAdmin() throws Exception {
+        tornarCatalogoPrivado();
         var outro = usuarios.findByEmail("outro@example.com").orElseThrow();
         for (var perfil : new Perfil[] {Perfil.USER, Perfil.ADMIN}) {
             outro.setPerfil(perfil);
             usuarios.saveAndFlush(outro);
-            verificarRecursosPrivadosNaoEncontrados(outroToken);
+            verificarRecursosPrivadosNaoEncontrados(outroToken, perfil == Perfil.ADMIN ? 404 : 403);
         }
         assertThat(corretoras.existsById(corretoraId)).isTrue();
         assertThat(acoes.findById(acaoId).orElseThrow().getCotacaoAtual())
                 .isEqualByComparingTo("30");
     }
 
-    private void verificarRecursosPrivadosNaoEncontrados(String credential) throws Exception {
+    private void tornarCatalogoPrivado() {
+        var titular = usuarios.findByEmail("teste@example.com").orElseThrow();
+        var corretora = corretoras.findById(corretoraId).orElseThrow();
+        corretora.setUsuario(titular);
+        corretora.setCatalogoCnpj(null);
+        corretoras.saveAndFlush(corretora);
+        var acao = acoes.findById(acaoId).orElseThrow();
+        acao.setUsuario(titular);
+        acoes.saveAndFlush(acao);
+    }
+
+    private void verificarRecursosPrivadosNaoEncontrados(String credential, int escrita)
+            throws Exception {
         for (var path :
                 new String[] {
                     "/corretoras/" + corretoraId,
@@ -127,11 +139,11 @@ class CarteiraApiIT {
             assertThat(request(path, "GET", null, credential).statusCode()).isEqualTo(404);
         }
         assertThat(request("/corretoras/" + corretoraId, "DELETE", null, credential).statusCode())
-                .isEqualTo(404);
+                .isEqualTo(escrita);
         assertThat(
                         request("/acoes/" + acaoId + "/atualizar-cotacao", "PUT", null, credential)
                                 .statusCode())
-                .isEqualTo(404);
+                .isEqualTo(escrita);
     }
 
     @Test
@@ -171,12 +183,22 @@ class CarteiraApiIT {
 
     @Test
     void impedeIdorEmOperacaoEConsultas() throws Exception {
+        tornarCatalogoPrivado();
         assertThat(
                         request("/carteira/operar", "POST", operacao("COMPRA", 10), outroToken)
                                 .statusCode())
                 .isEqualTo(404);
         assertThat(carteiras.count()).isZero();
         assertThat(historicos.count()).isZero();
+        assertThat(request("/carteira/operar", "POST", operacao("COMPRA", 10), token).statusCode())
+                .isEqualTo(400);
+        var corretora = corretoras.findById(corretoraId).orElseThrow();
+        corretora.setUsuario(null);
+        corretora.setCatalogoCnpj(corretora.getCnpj());
+        corretoras.saveAndFlush(corretora);
+        var acao = acoes.findById(acaoId).orElseThrow();
+        acao.setUsuario(null);
+        acoes.saveAndFlush(acao);
         request("/carteira/operar", "POST", operacao("COMPRA", 10), token);
         var id = carteiras.findAll().getFirst().getId();
         assertThat(request("/carteira/" + id, "GET", null, outroToken).statusCode()).isEqualTo(404);
@@ -215,10 +237,7 @@ class CarteiraApiIT {
         request("/carteira/operar", "POST", operacao("COMPRA", 1), token);
         var id = carteiras.findAll().getFirst().getId();
         assertThat(request("/carteira/" + id, "GET", null, outroToken).statusCode()).isEqualTo(404);
-        assertThat(
-                        request("/carteira/operar", "POST", operacao("COMPRA", 1), outroToken)
-                                .statusCode())
-                .isEqualTo(404);
+        assertThat(request("/carteira", "GET", null, outroToken).body()).isEqualTo("[]");
     }
 
     @Test
@@ -245,11 +264,7 @@ class CarteiraApiIT {
                                 .perfil(com.crt.entity.Perfil.ADMIN)
                                 .build());
         var metricas =
-                request(
-                        "/actuator/prometheus",
-                        "GET",
-                        null,
-                        jwt.generateToken(administrador.getEmail()));
+                request("/actuator/prometheus", "GET", null, jwt.generateToken(administrador));
         assertThat(metricas.statusCode()).isEqualTo(200);
         assertThat(metricas.body()).contains("jvm_").doesNotContain(token, "teste@example.com");
         assertThat(request("/actuator/info", "GET", null, token).statusCode()).isEqualTo(404);
@@ -265,7 +280,64 @@ class CarteiraApiIT {
                 .isEqualTo(200);
         assertThat(request("/corretoras/cnpj/12345678000190", "GET", null, token).statusCode())
                 .isEqualTo(200);
-        assertThat(request("/acoes", "GET", null, outroToken).body()).isEqualTo("[]");
+        assertThat(request("/acoes", "GET", null, outroToken).body()).contains("PETR4");
+    }
+
+    @Test
+    void usuarioOperaAtivoDoCatalogoMasNaoPodeCadastraLo() throws Exception {
+        assertThat(request("/acoes", "GET", null, outroToken).body()).contains("PETR4");
+        assertThat(request("/corretoras", "GET", null, outroToken).body())
+                .contains("12345678000190");
+        assertThat(request("/acoes", "POST", "{}", outroToken).statusCode()).isEqualTo(403);
+        assertThat(request("/corretoras", "POST", "{}", outroToken).statusCode()).isEqualTo(403);
+        assertThat(
+                        request("/carteira/operar", "POST", operacao("COMPRA", 2), outroToken)
+                                .statusCode())
+                .isEqualTo(200);
+        assertThat(request("/carteira", "GET", null, token).body()).isEqualTo("[]");
+    }
+
+    @Test
+    void administradorGerenciaContasEExclusaoPreservaCatalogo() throws Exception {
+        var admin = usuarios.findByEmail("teste@example.com").orElseThrow();
+        admin.setPerfil(Perfil.ADMIN);
+        usuarios.saveAndFlush(admin);
+        var email = "administracao@example.invalid";
+        var senhaGerada = java.util.UUID.randomUUID().toString();
+        var dados =
+                """
+                {"nome":"Conta de teste","email":"%s","cpf":"12345678903","senha":"%s","perfil":"ADMIN"}
+                """
+                        .formatted(email, senhaGerada);
+        assertThat(request("/admin/usuarios", "POST", dados, outroToken).statusCode())
+                .isEqualTo(403);
+        assertThat(request("/admin/usuarios", "POST", dados, token).statusCode()).isEqualTo(201);
+        var criado = usuarios.findByEmail(email).orElseThrow();
+        var url = "/admin/usuarios/" + criado.getId();
+        var consulta = request(url, "GET", null, token);
+        assertThat(consulta.statusCode()).isEqualTo(200);
+        assertThat(consulta.body()).contains("ADMIN").doesNotContain("cpf", "senha");
+        var edicao =
+                """
+                {"nome":"Nome editado","email":"%s","perfil":"USER"}
+                """
+                        .formatted(email);
+        assertThat(request(url, "PUT", edicao, token).statusCode()).isEqualTo(200);
+        criado = usuarios.findById(criado.getId()).orElseThrow();
+        assertThat(criado.getNome()).isEqualTo("Nome editado");
+        assertThat(criado.getPerfil()).isEqualTo(Perfil.USER);
+        var criadoToken = jwt.generateToken(criado);
+        assertThat(
+                        request("/carteira/operar", "POST", operacao("COMPRA", 2), criadoToken)
+                                .statusCode())
+                .isEqualTo(200);
+        assertThat(request(url, "DELETE", null, token).statusCode()).isEqualTo(204);
+        assertThat(request(url, "GET", null, token).statusCode()).isEqualTo(404);
+        assertThat(request("/auth/me", "GET", null, criadoToken).statusCode()).isEqualTo(401);
+        assertThat(carteiras.count()).isZero();
+        assertThat(historicos.count()).isZero();
+        assertThat(acoes.existsById(acaoId)).isTrue();
+        assertThat(corretoras.existsById(corretoraId)).isTrue();
     }
 
     @Test
@@ -303,8 +375,7 @@ class CarteiraApiIT {
 
     @Test
     void falhaNoHistoricoRevertePosicao() throws Exception {
-        org.mockito.Mockito.doThrow(
-                        new org.springframework.dao.DataIntegrityViolationException("simulated"))
+        org.mockito.Mockito.doThrow(new IllegalStateException("simulated"))
                 .when(historicos)
                 .save(org.mockito.ArgumentMatchers.any(HistoricoCarteira.class));
         assertThat(request("/carteira/operar", "POST", operacao("COMPRA", 10), token).statusCode())

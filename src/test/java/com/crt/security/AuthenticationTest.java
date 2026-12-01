@@ -32,17 +32,17 @@ class AuthenticationTest {
         new java.security.SecureRandom().nextBytes(key);
         ReflectionTestUtils.setField(
                 service, "secret", java.util.Base64.getEncoder().encodeToString(key));
-        var token = service.generateToken("user@example.com");
+        var titular = Usuario.builder().id(7L).email("user@example.com").build();
+        var token = service.generateToken(titular);
         assertThat(service.extractUsername(token)).isEqualTo("user@example.com");
         assertThat(service.extractExpiration(token)).isAfter(new java.util.Date());
+        assertThat(service.validateToken(token, titular)).isTrue();
         assertThat(
                         service.validateToken(
-                                token, Usuario.builder().email("user@example.com").build()))
-                .isTrue();
-        assertThat(
-                        service.validateToken(
-                                token, Usuario.builder().email("other@example.com").build()))
+                                token, Usuario.builder().id(8L).email("user@example.com").build()))
                 .isFalse();
+        titular.setVersaoSessao("revogada");
+        assertThat(service.validateToken(token, titular)).isFalse();
         assertThatThrownBy(() -> service.extractUsername("invalid"))
                 .isInstanceOf(io.jsonwebtoken.JwtException.class);
     }

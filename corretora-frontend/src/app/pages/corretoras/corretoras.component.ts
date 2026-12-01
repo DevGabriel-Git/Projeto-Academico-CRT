@@ -6,6 +6,7 @@ import { Subscription } from 'rxjs';
 import { Corretora } from '../../models/models';
 import { PortfolioStore } from '../../services/portfolio-store.service';
 import { CorretoraService } from '../../services/corretora.service';
+import { AuthService } from '../../services/auth.service';
 import { UiPreferences } from '../../services/ui-preferences.service';
 import { IconComponent } from '../../shared/icon.component';
 import { DialogComponent } from '../../shared/dialog.component';
@@ -29,7 +30,11 @@ export class CorretorasComponent implements OnInit, OnDestroy {
     public store: PortfolioStore,
     private api: CorretoraService,
     public ui: UiPreferences,
+    private auth: AuthService,
   ) {}
+  get isAdmin(): boolean {
+    return this.auth.isAdmin();
+  }
   ngOnInit(): void {
     this.store.load();
   }
@@ -42,6 +47,7 @@ export class CorretorasComponent implements OnInit, OnDestroy {
       .brokers()
       .filter(
         (broker) =>
+          (!this.isAdmin || broker.catalogo) &&
           `${broker.nomeFantasia} ${broker.razaoSocial} ${broker.cnpj}`
             .toLowerCase()
             .includes(term) &&
@@ -49,12 +55,13 @@ export class CorretorasComponent implements OnInit, OnDestroy {
       );
   }
   openCreate(): void {
+    if (!this.isAdmin) return;
     this.error.set('');
     this.cnpj = '';
     this.modal = true;
   }
   save(): void {
-    if (this.saving()) return;
+    if (!this.isAdmin || this.saving()) return;
     const cnpj = this.cnpj.replace(/\D/g, '');
     if (cnpj.length !== 14) {
       this.error.set('Informe um CNPJ com 14 dígitos.');
@@ -67,24 +74,27 @@ export class CorretorasComponent implements OnInit, OnDestroy {
         next: () => {
           this.saving.set(false);
           this.modal = false;
-          this.ui.notify('Corretora adicionada ao seu portfólio.');
+          this.ui.notify('Corretora cadastrada no catálogo.');
           this.store.load();
         },
         error: (error) => {
           this.saving.set(false);
           this.error.set(
-            error?.error?.message || 'Não foi possível consultar o CNPJ. Tente novamente.',
+            error.status === 409
+              ? 'Já existe uma corretora cadastrada com esse CNPJ.'
+              : error?.error?.message || 'Não foi possível consultar o CNPJ. Tente novamente.',
           );
         },
       }),
     );
   }
   confirmDelete(broker: Corretora): void {
+    if (!this.isAdmin || !broker.catalogo) return;
     this.error.set('');
     this.deleting = broker;
   }
   remove(): void {
-    if (!this.deleting || this.saving()) return;
+    if (!this.isAdmin || !this.deleting || this.saving()) return;
     this.saving.set(true);
     this.error.set('');
     this.requests.add(

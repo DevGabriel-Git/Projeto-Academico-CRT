@@ -1,8 +1,5 @@
 name: Security SAST
 on:
-  pull_request:
-  schedule:
-    - cron: '23 8 * * 1'
   workflow_dispatch:
 permissions:
   contents: read

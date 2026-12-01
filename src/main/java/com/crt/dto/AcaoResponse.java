@@ -11,7 +11,8 @@ public record AcaoResponse(
         String mercado,
         String moeda,
         BigDecimal cotacaoAtual,
-        LocalDateTime dataHoraCotacao) {
+        LocalDateTime dataHoraCotacao,
+        boolean catalogo) {
     public static AcaoResponse from(Acao acao) {
         return new AcaoResponse(
                 acao.getId(),
@@ -20,6 +21,7 @@ public record AcaoResponse(
                 acao.getMercado(),
                 acao.getMoeda(),
                 acao.getCotacaoAtual(),
-                acao.getDataHoraCotacao());
+                acao.getDataHoraCotacao(),
+                acao.getUsuario() == null);
     }
 }

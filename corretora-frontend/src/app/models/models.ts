@@ -1,4 +1,5 @@
 export interface Corretora {
+  catalogo?: boolean;
   id: number;
   cnpj: string;
   razaoSocial: string;
@@ -14,6 +15,7 @@ export interface Corretora {
 }
 
 export interface Acao {
+  catalogo?: boolean;
   id: number;
   ticker: string;
   nomeEmpresa: string;
