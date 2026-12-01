@@ -105,8 +105,9 @@ def ownership_checks(probe, tokens, holdings):
     broker_path = f"/corretoras/{foreign['corretora']['id']}"
     probe.expect("cross_broker_404", probe.call(broker_path, alice)[0], 404)
     probe.expect("cross_stock_404", probe.call(f"/acoes/{foreign['acao']['id']}", alice)[0], 404)
-    probe.expect("cross_delete_404", (probe.call(broker_path, alice, method="DELETE")[0],
-                                     probe.call(broker_path, bob)[0]), (404, 200))
+    probe.expect("user_delete_403", (probe.call(broker_path, alice, method="DELETE")[0],
+                                    probe.call(broker_path, bob, method="DELETE")[0],
+                                    probe.call(broker_path, bob)[0]), (403, 403, 200))
 
 
 def operation_checks(probe, tokens, holdings):

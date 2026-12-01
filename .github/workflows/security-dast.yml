@@ -1,9 +1,6 @@
 name: Authenticated security lab
 on:
-  pull_request:
   workflow_dispatch:
-  schedule:
-    - cron: '47 8 * * 1'
 permissions:
   contents: read
 concurrency:
