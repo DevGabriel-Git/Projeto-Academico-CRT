@@ -4,10 +4,10 @@
       <p class="eyebrow">Administração</p>
       <h1 id="admin-title">Pessoas e perfis</h1>
       <p>
-        Consulte as contas cadastradas. Carteiras e operações permanecem privadas de cada titular.
+        Cadastre e gerencie contas de usuários e administradores.
       </p>
     </div>
-    <span class="pill"><span class="badge-dot"></span>Acesso administrativo</span>
+    <button class="button primary" (click)="openEditor()"><crt-icon name="plus" />Cadastrar usuário</button>
   </header>
   <div class="hero-grid">
     <article class="panel metric hero">
@@ -58,6 +58,7 @@
               <th scope="col">Nome</th>
               <th scope="col">E-mail</th>
               <th scope="col">Perfil</th>
+              <th scope="col">Ações</th>
             </tr>
           </thead>
           <tbody>
@@ -74,6 +75,12 @@
                   <span class="pill" [class.positive]="user.perfil === 'ADMIN'">{{
                     user.perfil === 'ADMIN' ? 'Administrador' : 'Usuário'
                   }}</span>
+                </td>
+                <td>
+                  <div class="actions">
+                    <button class="button" (click)="openEditor(user)">Editar</button>
+                    <button class="button danger" (click)="confirmDelete(user)">Excluir</button>
+                  </div>
                 </td>
               </tr>
             }
@@ -101,3 +108,47 @@
     </footer>
   </article>
 </section>
+
+<crt-dialog [open]="editorOpen" [title]="editing ? 'Editar usuário' : 'Cadastrar usuário'" [busy]="saving" (dismissed)="editorOpen = false">
+  <form #accountForm="ngForm" (ngSubmit)="accountForm.valid && save()" class="stack">
+    <label class="field">Nome completo
+      <input name="nome" [(ngModel)]="form.nome" required maxlength="120" />
+    </label>
+    <label class="field">E-mail
+      <input type="email" name="email" [(ngModel)]="form.email" required email maxlength="254" />
+    </label>
+    <label class="field">{{ editing ? 'Novo CPF' : 'CPF' }}
+      <input name="cpf" [(ngModel)]="form.cpf" inputmode="numeric" maxlength="14"
+        [required]="!editing" placeholder="000.000.000-00" />
+      @if (editing) { <small>Deixe em branco para manter o CPF atual.</small> }
+    </label>
+    <label class="field">{{ editing ? 'Nova senha' : 'Senha' }}
+      <input type="password" name="senha" [(ngModel)]="form.senha" autocomplete="new-password"
+        [required]="!editing" maxlength="72" />
+      <small>Mínimo de 12 caracteres. Maiúsculas, números e símbolos são opcionais.</small>
+      @if (editing) { <small>Deixe em branco para manter a senha atual.</small> }
+    </label>
+    <label class="field">Perfil
+      <select name="perfil" [(ngModel)]="form.perfil">
+        <option value="USER">Usuário</option>
+        <option value="ADMIN">Administrador</option>
+      </select>
+    </label>
+    @if (actionError) { <p class="notice error" role="alert">{{ actionError }}</p> }
+    <footer class="dialog-footer">
+      <button type="button" class="button" [disabled]="saving" (click)="editorOpen = false">Cancelar</button>
+      <button type="submit" class="button primary" [disabled]="saving || accountForm.invalid">
+        {{ saving ? 'Salvando…' : 'Salvar conta' }}
+      </button>
+    </footer>
+  </form>
+</crt-dialog>
+
+<crt-dialog [open]="deleting !== null" title="Excluir conta?" [busy]="saving" (dismissed)="deleting = null">
+  <p>A conta de {{ deleting?.nome }} e seu histórico de operações serão excluídos.</p>
+  @if (actionError) { <p class="notice error" role="alert">{{ actionError }}</p> }
+  <footer class="dialog-footer">
+    <button class="button" [disabled]="saving" (click)="deleting = null">Cancelar</button>
+    <button class="button danger" [disabled]="saving" (click)="remove()">Confirmar exclusão</button>
+  </footer>
+</crt-dialog>

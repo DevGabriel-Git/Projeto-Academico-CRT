@@ -19,6 +19,11 @@ public class GlobalExceptionHandler {
         return resposta(HttpStatus.UNAUTHORIZED, "Credenciais inválidas");
     }
 
+    @ExceptionHandler(org.springframework.security.access.AccessDeniedException.class)
+    public ResponseEntity<org.springframework.http.ProblemDetail> forbidden() {
+        return resposta(HttpStatus.FORBIDDEN, "Acesso restrito");
+    }
+
     @ExceptionHandler({
         IllegalArgumentException.class,
         MethodArgumentNotValidException.class,
@@ -39,6 +44,11 @@ public class GlobalExceptionHandler {
     public ResponseEntity<org.springframework.http.ProblemDetail> concurrentUpdate() {
         return resposta(
                 HttpStatus.CONFLICT, "Posição alterada; consulte o saldo e tente novamente");
+    }
+
+    @ExceptionHandler(org.springframework.dao.DataIntegrityViolationException.class)
+    public ResponseEntity<org.springframework.http.ProblemDetail> integrityConflict() {
+        return resposta(HttpStatus.CONFLICT, "Cadastro duplicado ou registro com vínculos ativos");
     }
 
     @ExceptionHandler(org.springframework.web.client.RestClientException.class)

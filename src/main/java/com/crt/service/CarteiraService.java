@@ -33,6 +33,10 @@ public class CarteiraService {
         var corretora =
                 corretoraRepository
                         .findByIdAndUsuarioId(dto.getCorretoraId(), usuario.getId())
+                        .or(
+                                () ->
+                                        corretoraRepository.findByIdAndUsuarioIsNull(
+                                                dto.getCorretoraId()))
                         .orElseThrow(
                                 () ->
                                         new RecursoNaoEncontradoException(
@@ -40,6 +44,7 @@ public class CarteiraService {
         var acao =
                 acaoRepository
                         .findByIdAndUsuarioId(dto.getAcaoId(), usuario.getId())
+                        .or(() -> acaoRepository.findByIdAndUsuarioIsNull(dto.getAcaoId()))
                         .orElseThrow(
                                 () -> new RecursoNaoEncontradoException("Ação não encontrada"));
         if (!corretora.getId().equals(acao.getCorretora().getId())) {
@@ -51,6 +56,10 @@ public class CarteiraService {
                                 dto.getCorretoraId(), dto.getAcaoId(), usuario.getId())
                         .orElseGet(
                                 () -> {
+                                    if (acao.getUsuario() != null) {
+                                        throw new IllegalArgumentException(
+                                                "Selecione um ativo do catálogo para iniciar uma posição");
+                                    }
                                     var nova = new Carteira();
                                     nova.setCorretora(corretora);
                                     nova.setAcao(acao);

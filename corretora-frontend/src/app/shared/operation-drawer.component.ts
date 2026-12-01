@@ -63,7 +63,12 @@ export class OperationDrawer implements OnChanges, OnDestroy {
     this.request?.unsubscribe();
   }
   get availableStocks() {
-    return this.store.brokers().find((broker) => broker.id === Number(this.brokerId))?.acoes || [];
+    const assets = this.store.brokers().find((broker) => broker.id === Number(this.brokerId))?.acoes ?? [];
+    return assets.filter((asset) =>
+      asset.catalogo !== false || this.store.positions().some((position) =>
+        position.acao?.id === asset.id && position.corretora?.id === Number(this.brokerId),
+      ),
+    );
   }
   get stock() {
     return this.availableStocks.find((stock) => stock.id === Number(this.stockId));

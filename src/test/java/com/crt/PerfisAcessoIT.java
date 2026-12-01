@@ -51,9 +51,7 @@ class PerfisAcessoIT {
         var usuario = criarUsuario();
         mvc.perform(
                         get("/admin/usuarios")
-                                .header(
-                                        "Authorization",
-                                        "Bearer " + jwt.generateToken(usuario.getEmail())))
+                                .header("Authorization", "Bearer " + jwt.generateToken(usuario)))
                 .andExpect(status().isForbidden());
         mvc.perform(get("/admin/usuarios")).andExpect(status().isUnauthorized());
     }
@@ -61,11 +59,7 @@ class PerfisAcessoIT {
     @Test
     void consultaSessaoSomenteDoTitularAutenticado() throws Exception {
         var usuario = criarUsuario();
-        mvc.perform(
-                        get("/auth/me")
-                                .header(
-                                        "Authorization",
-                                        "Bearer " + jwt.generateToken(usuario.getEmail())))
+        mvc.perform(get("/auth/me").header("Authorization", "Bearer " + jwt.generateToken(usuario)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(usuario.getId()))
                 .andExpect(jsonPath("$.perfil").value("USER"))
@@ -115,7 +109,7 @@ class PerfisAcessoIT {
         var admin = criarUsuario();
         admin.setPerfil(com.crt.entity.Perfil.ADMIN);
         usuarios.saveAndFlush(admin);
-        var token = jwt.generateToken(admin.getEmail());
+        var token = jwt.generateToken(admin);
         mvc.perform(get("/admin/usuarios?page=0&size=1").header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(1))
@@ -137,7 +131,7 @@ class PerfisAcessoIT {
         var admin = criarUsuario();
         admin.setPerfil(com.crt.entity.Perfil.ADMIN);
         usuarios.saveAndFlush(admin);
-        var token = jwt.generateToken(admin.getEmail());
+        var token = jwt.generateToken(admin);
         mvc.perform(get("/admin/usuarios").header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk());
         admin.setPerfil(com.crt.entity.Perfil.USER);

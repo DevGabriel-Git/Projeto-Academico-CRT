@@ -6,6 +6,11 @@ import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface CarteiraRepository extends JpaRepository<Carteira, Long> {
+    @org.springframework.data.jpa.repository.Modifying
+    @org.springframework.data.jpa.repository.Query(
+            "delete from Carteira c where c.usuario.id = :id")
+    void excluirDoUsuario(Long id);
+
     @org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"corretora.acoes"})
     List<Carteira> findByCorretoraIdAndUsuarioId(Long corretoraId, Long usuarioId);
 

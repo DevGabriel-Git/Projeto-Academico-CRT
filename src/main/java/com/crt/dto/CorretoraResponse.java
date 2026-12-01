@@ -16,8 +16,9 @@ public record CorretoraResponse(
         String uf,
         Boolean validadaNaCvm,
         LocalDateTime dataCadastro,
-        List<AcaoResponse> acoes) {
-    public static CorretoraResponse from(Corretora corretora) {
+        List<AcaoResponse> acoes,
+        boolean catalogo) {
+    public static CorretoraResponse from(Corretora corretora, Long usuarioId) {
         return new CorretoraResponse(
                 corretora.getId(),
                 corretora.getCnpj(),
@@ -30,6 +31,13 @@ public record CorretoraResponse(
                 corretora.getUf(),
                 corretora.getValidadaNaCvm(),
                 corretora.getDataCadastro(),
-                corretora.getAcoes().stream().map(AcaoResponse::from).toList());
+                corretora.getAcoes().stream()
+                        .filter(
+                                acao ->
+                                        acao.getUsuario() == null
+                                                || acao.getUsuario().getId().equals(usuarioId))
+                        .map(AcaoResponse::from)
+                        .toList(),
+                corretora.getCatalogoCnpj() != null);
     }
 }

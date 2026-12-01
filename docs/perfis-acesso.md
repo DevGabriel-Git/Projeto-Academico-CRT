@@ -4,9 +4,14 @@ Ambos entram em `/login` por e-mail ou CPF. A conta autenticada determina o perf
 nao existe seletor que permita elevar privilegios. ADMIN vai para `/admin`, USER
 para `/dashboard`. Cadastro publico (`/register`) cria somente USER.
 
-O administrador consulta usuarios paginados (nome, e-mail, perfil) e metricas Prometheus.
-Nao visualiza carteiras, historicos ou operacoes de outros titulares. A tela administrativa
-e de consulta; nao existe endpoint publico para promover perfis nem resetar senhas.
+O administrador consulta, cadastra, edita e exclui outras contas em `/admin`. Pode atribuir os
+perfis USER e ADMIN. A API de consulta retorna nome, e-mail e perfil. A alteração de e-mail,
+senha ou perfil encerra as sessões anteriores da conta. A exclusão remove a carteira e o
+histórico do titular. Cada titular consulta a própria carteira e seu histórico.
+
+O administrador cadastra corretoras e ativos para todos em `/corretoras` e `/acoes`.
+O usuário consulta o catálogo e adiciona um ativo à carteira registrando uma compra.
+Os registros antigos continuam vinculados às contas de origem.
 Usuario comum recebe403 na API administrativa e nas metricas. Sem login recebe401.
 O backend consulta o papel no banco a cada requisicao; alterar localStorage nao o muda.
 

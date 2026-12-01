@@ -21,6 +21,7 @@ public class Acao {
 
     @EqualsAndHashCode.Include private String ticker;
 
+    private String tickerCatalogo;
     private String nomeEmpresa;
     private String mercado;
     private String moeda;

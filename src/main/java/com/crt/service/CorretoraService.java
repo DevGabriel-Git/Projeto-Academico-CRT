@@ -28,8 +28,9 @@ public class CorretoraService {
     }
 
     public Corretora cadastrar(String cnpj) {
-        if (repository.findByCnpjAndUsuarioId(cnpj, getAuthenticatedUser().getId()).isPresent()) {
-            throw new IllegalArgumentException("CNPJ ja cadastrado");
+        cnpj = normalizarCnpj(cnpj);
+        if (repository.findByCatalogoCnpj(cnpj).isPresent()) {
+            throw new org.springframework.dao.DataIntegrityViolationException("CNPJ já cadastrado");
         }
         CnpjResponseDTO dados = cnpjService.buscar(cnpj);
         CepResponseDTO cepDados = null;
@@ -63,28 +64,33 @@ public class CorretoraService {
             c.setLogradouro(cepDados.getLogradouro());
             c.setBairro(cepDados.getBairro());
         }
-        c.setUsuario(getAuthenticatedUser());
+        c.setCatalogoCnpj(cnpj);
         return repository.save(c);
     }
 
     public List<Corretora> listar() {
-        return repository.findByUsuarioId(getAuthenticatedUser().getId());
+        return repository.findByUsuarioIdOrUsuarioIsNull(getAuthenticatedUser().getId());
     }
 
     public Corretora buscarPorId(Long id) {
         return repository
                 .findByIdAndUsuarioId(id, getAuthenticatedUser().getId())
+                .or(() -> repository.findByIdAndUsuarioIsNull(id))
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Corretora não encontrada"));
     }
 
     public Corretora buscarPorCnpj(String cnpj) {
+        var normalizado = normalizarCnpj(cnpj);
         return repository
-                .findByCnpjAndUsuarioId(cnpj, getAuthenticatedUser().getId())
+                .findByCatalogoCnpj(normalizado)
+                .or(
+                        () ->
+                                repository.findByCnpjAndUsuarioId(
+                                        normalizado, getAuthenticatedUser().getId()))
                 .orElseThrow(() -> new RecursoNaoEncontradoException("CNPJ não encontrado"));
     }
 
-    public void deletar(Long id) {
-        Corretora corretora = buscarPorId(id);
-        repository.delete(corretora);
+    static String normalizarCnpj(String cnpj) {
+        return cnpj.strip().replaceAll("[./-]", "").toUpperCase(java.util.Locale.ROOT);
     }
 }

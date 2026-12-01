@@ -6,6 +6,11 @@ import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface HistoricoCarteiraRepository extends JpaRepository<HistoricoCarteira, Long> {
+    @org.springframework.data.jpa.repository.Modifying
+    @org.springframework.data.jpa.repository.Query(
+            "delete from HistoricoCarteira h where h.usuario.id = :id")
+    void excluirDoUsuario(Long id);
+
     List<HistoricoCarteira> findByCarteiraId(Long carteiraId);
 
     List<HistoricoCarteira> findByUsuarioId(Long usuarioId);

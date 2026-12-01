@@ -143,7 +143,7 @@ O sistema SHALL rejeitar CPF divergente mesmo quando o email informado pertence 
 O sistema SHALL responder404 para consulta, exclusao ou atualizacao de recursos de outro titular, incluindo quando o solicitante e ADMIN.
 
 #### Scenario: Corretoras e ativos privados nao revelam existencia
-- **WHEN** USER ou ADMIN consulta corretora por id/CNPJ, ativo por id/ticker, exclui corretora ou atualiza cotacao pertencente a outra pessoa
+- **WHEN** USER ou ADMIN consulta uma corretora ou um ativo legado pertencente a outra pessoa
 - **THEN** recebe404 e os registros e a cotacao permanecem inalterados
 
 ### Requirement: Consulta de corretora preserva colecoes e privacidade
@@ -152,3 +152,21 @@ O sistema SHALL carregar os ativos da corretora do titular e retornar apenas DTO
 #### Scenario: Consulta de corretora preserva colecoes e privacidade
 - **WHEN** o titular lista ou consulta por id/CNPJ uma corretora com ativos
 - **THEN** recebe200 com os ativos, sem senha ou CPF e sem falha de colecao nao carregada
+
+### Requirement: Escrita no catálogo restrita a administradores
+
+O sistema SHALL permitir a criação de corretoras e ativos somente a ADMIN. Usuários autenticados podem consultar o catálogo compartilhado. Registros legados continuam restritos aos respectivos titulares.
+
+#### Scenario: Usuário consulta o catálogo
+
+- **WHEN** USER consulta os ativos cadastrados pela administração
+- **THEN** recebe os ativos do catálogo e uma tentativa de cadastro retorna 403
+
+### Requirement: Administração de contas
+
+O sistema SHALL permitir que ADMIN consulte, cadastre e edite contas USER e ADMIN e exclua outras contas. O cadastro público continua criando apenas USER.
+
+#### Scenario: Exclusão de outra conta
+
+- **WHEN** ADMIN exclui outra conta
+- **THEN** a conta, suas posições e seu histórico são excluídos em uma transação, e o catálogo permanece disponível

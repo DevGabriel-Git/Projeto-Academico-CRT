@@ -55,7 +55,7 @@ public class AuthService {
 
     private AuthResponse resposta(Usuario user) {
         return AuthResponse.builder()
-                .token(jwtService.generateToken(user.getEmail()))
+                .token(jwtService.generateToken(user))
                 .nome(user.getNome())
                 .email(user.getEmail())
                 .perfil(user.getPerfil().name())

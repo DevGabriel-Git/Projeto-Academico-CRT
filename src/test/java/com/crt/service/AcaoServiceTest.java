@@ -25,23 +25,28 @@ class AcaoServiceTest {
     }
 
     @Test
-    void cadastraComProvedorEUsuario() {
+    void cadastraNoCatalogoComProvedor() {
         var corretora = new Corretora();
+        corretora.setId(1L);
         var acao = new Acao();
-        when(corretoras.findByCnpjAndUsuarioId("cnpj", 7L)).thenReturn(Optional.of(corretora));
+        when(corretoras.findByCatalogoCnpj("12345678000190")).thenReturn(Optional.of(corretora));
         when(cotacoes.buscar("BR", "PETR4")).thenReturn(acao);
         when(repo.save(acao)).thenReturn(acao);
-        assertThat(service.cadastrar("PETR4", "BR", "cnpj")).isSameAs(acao);
-        assertThat(acao.getUsuario().getId()).isEqualTo(7L);
+        assertThat(service.cadastrar("PETR4", "BR", "12345678000190")).isSameAs(acao);
+        assertThat(acao.getUsuario()).isNull();
         assertThat(acao.getCorretora()).isSameAs(corretora);
     }
 
     @Test
     void rejeitaDuplicadoECorretoraAusente() {
-        when(repo.findByTickerAndUsuarioId("PETR4", 7L)).thenReturn(Optional.of(new Acao()));
-        assertThatThrownBy(() -> service.cadastrar("PETR4", "BR", "cnpj"))
+        var corretora = new Corretora();
+        corretora.setId(1L);
+        when(corretoras.findByCatalogoCnpj("12345678000190")).thenReturn(Optional.of(corretora));
+        when(repo.existsByCorretoraIdAndTickerCatalogoAndMercado(1L, "PETR4", "BR"))
+                .thenReturn(true);
+        assertThatThrownBy(() -> service.cadastrar("PETR4", "BR", "12345678000190"))
                 .isInstanceOf(RuntimeException.class);
-        assertThatThrownBy(() -> service.cadastrar("VALE3", "BR", "cnpj"))
+        assertThatThrownBy(() -> service.cadastrar("VALE3", "BR", "12345678000192"))
                 .isInstanceOf(RuntimeException.class);
         verifyNoInteractions(cotacoes);
     }
@@ -53,7 +58,7 @@ class AcaoServiceTest {
         acao.setTicker("PETR4");
         var cotacao = new Acao();
         cotacao.setCotacaoAtual(new BigDecimal("42.00"));
-        when(repo.findByIdAndUsuarioId(1L, 7L)).thenReturn(Optional.of(acao));
+        when(repo.findByIdAndUsuarioIsNull(1L)).thenReturn(Optional.of(acao));
         when(repo.findByTickerAndUsuarioId("PETR4", 7L)).thenReturn(Optional.of(acao));
         when(cotacoes.buscar("BR", "PETR4")).thenReturn(cotacao);
         assertThat(service.buscarPorTicker("PETR4")).isSameAs(acao);
@@ -61,7 +66,7 @@ class AcaoServiceTest {
         service.atualizarCotacao(1L);
         assertThat(acao.getCotacaoAtual()).isEqualByComparingTo("42.00");
         assertThat(acao.getDataHoraCotacao()).isNotNull();
-        verify(repo).findByUsuarioId(7L);
+        verify(repo).findByUsuarioIdOrUsuarioIsNull(7L);
         assertThatThrownBy(() -> service.buscarPorId(99L)).isInstanceOf(RuntimeException.class);
         assertThatThrownBy(() -> service.buscarPorTicker("INVALIDO"))
                 .isInstanceOf(RuntimeException.class);

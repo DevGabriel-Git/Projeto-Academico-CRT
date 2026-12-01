@@ -17,36 +17,40 @@ import { AuthService } from '../../services/auth.service';
           <p class="text-slate-500 text-sm mt-2">Preencha seus dados para começar a investir</p>
         </div>
         
-        <form (ngSubmit)="onSubmit()" class="space-y-4">
+        <form (ngSubmit)="onSubmit(emailInput)" class="space-y-4">
           <div>
-            <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-2">Nome Completo</label>
-            <input type="text" [(ngModel)]="user.nome" name="nome" required
+            <label for="register-name" class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-2">Nome Completo</label>
+            <input id="register-name" type="text" [(ngModel)]="user.nome" name="nome" autocomplete="name" required maxlength="120"
                    class="w-full bg-slate-50 dark:bg-[#0a0b0e] border border-orange-200 dark:border-[#1e2330] rounded-lg px-4 py-3 text-slate-800 dark:text-white text-sm focus:border-orange-500 focus:ring-1 focus:ring-orange-500 outline-none transition-all"
                    placeholder="Digite seu nome completo" />
           </div>
 
           <div>
-            <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-2">CPF</label>
-            <input type="text" [(ngModel)]="user.cpf" name="cpf" required maxlength="14"
+            <label for="register-cpf" class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-2">CPF</label>
+            <input id="register-cpf" #cpfInput type="text" [value]="user.cpf" (input)="formatarCpf(cpfInput)" name="cpf" inputmode="numeric" required
                    class="w-full bg-slate-50 dark:bg-[#0a0b0e] border border-orange-200 dark:border-[#1e2330] rounded-lg px-4 py-3 text-slate-800 dark:text-white text-sm focus:border-orange-500 focus:ring-1 focus:ring-orange-500 outline-none transition-all"
                    placeholder="000.000.000-00" />
           </div>
           
           <div>
-            <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-2">E-mail</label>
-            <input type="email" [(ngModel)]="user.email" name="email" required
+            <label for="register-email" class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-2">E-mail</label>
+            <input id="register-email" #emailInput type="email" [(ngModel)]="user.email" name="email" autocomplete="email" required maxlength="254"
                    class="w-full bg-slate-50 dark:bg-[#0a0b0e] border border-orange-200 dark:border-[#1e2330] rounded-lg px-4 py-3 text-slate-800 dark:text-white text-sm focus:border-orange-500 focus:ring-1 focus:ring-orange-500 outline-none transition-all"
                    placeholder="Digite seu melhor e-mail" />
           </div>
 
           <div>
-            <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-2">Senha</label>
-            <input type="password" [(ngModel)]="user.senha" name="senha" required minlength="12" maxlength="72"
+            <label for="register-password" class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-2">Senha</label>
+            <input id="register-password" type="password" [(ngModel)]="user.senha" name="senha" autocomplete="new-password" aria-describedby="register-password-hint" required minlength="12" maxlength="72"
                    class="w-full bg-slate-50 dark:bg-[#0a0b0e] border border-orange-200 dark:border-[#1e2330] rounded-lg px-4 py-3 text-slate-800 dark:text-white text-sm focus:border-orange-500 focus:ring-1 focus:ring-orange-500 outline-none transition-all"
                    placeholder="Mínimo de 12 caracteres" />
+            <p id="register-password-hint" class="mt-2 text-xs text-slate-600 dark:text-slate-400">
+              Use de 12 a 72 caracteres. Maiúsculas, números e símbolos são opcionais.
+              Acentos e emojis podem atingir o limite de 72 bytes mais cedo.
+            </p>
           </div>
 
-          <div *ngIf="error" class="bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 p-3 rounded-lg text-sm border border-red-200 dark:border-red-800/30">
+          <div *ngIf="error" role="alert" class="bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 p-3 rounded-lg text-sm border border-red-200 dark:border-red-800/30">
             {{ error }}
           </div>
 
@@ -71,6 +75,15 @@ export class RegisterComponent {
 
   constructor(private authService: AuthService, private router: Router, private cdr: ChangeDetectorRef) {}
 
+  formatarCpf(input: HTMLInputElement): void {
+    const digits = input.value.replace(/\D/g, '').slice(0, 11);
+    this.user.cpf = digits
+      .replace(/^(\d{3})(\d)/, '$1.$2')
+      .replace(/^(\d{3}\.\d{3})(\d)/, '$1.$2')
+      .replace(/^(\d{3}\.\d{3}\.\d{3})(\d)/, '$1-$2');
+    input.value = this.user.cpf;
+  }
+
   validarCpf(cpf: string): boolean {
     cpf = cpf.replace(/\D/g, '');
     if (cpf.length !== 11 || /^(\d)\1{10}$/.test(cpf)) return false;
@@ -86,29 +99,45 @@ export class RegisterComponent {
     return resto === parseInt(cpf.substring(10, 11));
   }
 
-  onSubmit() {
-    if (!this.user.nome || !this.user.email || !this.user.cpf || !this.user.senha) {
-      this.error = 'Preencha todos os campos';
+  onSubmit(emailInput: HTMLInputElement) {
+    const nome = this.user.nome.trim();
+    const email = this.user.email.trim();
+    const senha = this.user.senha;
+    if (!nome || nome.length > 120) {
+      this.error = 'Informe seu nome completo com até 120 caracteres.';
+      return;
+    }
+    if (!email || email.length > 254 || emailInput.validity.typeMismatch) {
+      this.error = 'Informe um endereço de e-mail válido.';
       return;
     }
     
     const cpfLimpo = this.user.cpf.replace(/\D/g, '');
     if (!this.validarCpf(cpfLimpo)) {
-      this.error = 'CPF inválido';
+      this.error = 'Informe um CPF válido com 11 dígitos.';
       return;
     }
-    this.user.cpf = cpfLimpo;
+    if (senha.length < 12 || !senha.trim()) {
+      this.error = 'Use pelo menos 12 caracteres na senha. Maiúsculas são opcionais.';
+      return;
+    }
+    if (new TextEncoder().encode(senha).length > 72) {
+      this.error = 'A senha ultrapassa 72 bytes. Encurte a senha ou use menos acentos e emojis.';
+      return;
+    }
 
     this.loading = true;
     this.error = '';
-    this.authService.register(this.user).subscribe({
+    this.authService.register({ nome, email, cpf: cpfLimpo, senha }).subscribe({
       next: () => {
         this.loading = false;
         this.cdr.detectChanges();
         this.router.navigate(['/dashboard']);
       },
       error: (e) => {
-        this.error = e?.error?.message || 'Erro ao criar conta. Verifique seus dados.';
+        this.error = e.status === 400
+          ? 'Confira os dados do cadastro. Se você já tem uma conta, tente fazer login.'
+          : 'Não foi possível criar a conta agora. Tente novamente.';
         this.loading = false;
         this.cdr.detectChanges();
       }

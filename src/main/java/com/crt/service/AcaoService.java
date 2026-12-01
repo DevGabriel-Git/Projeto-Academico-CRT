@@ -26,26 +26,30 @@ public class AcaoService {
     }
 
     public Acao cadastrar(String ticker, String mercado, String cnpj) {
-        if (repository
-                .findByTickerAndUsuarioId(ticker, getAuthenticatedUser().getId())
-                .isPresent()) {
-            throw new RuntimeException("Ticker já cadastrado: " + ticker);
+        ticker = ticker.strip().toUpperCase(java.util.Locale.ROOT);
+        mercado = mercado.strip().toUpperCase(java.util.Locale.ROOT);
+        if (!ticker.matches("[A-Z0-9.^-]{1,20}")) {
+            throw new IllegalArgumentException("Ticker inválido");
         }
         Corretora corretora =
                 corretoraRepository
-                        .findByCnpjAndUsuarioId(cnpj, getAuthenticatedUser().getId())
+                        .findByCatalogoCnpj(CorretoraService.normalizarCnpj(cnpj))
                         .orElseThrow(
                                 () ->
                                         new RecursoNaoEncontradoException(
                                                 "Corretora não encontrada"));
+        if (repository.existsByCorretoraIdAndTickerCatalogoAndMercado(
+                corretora.getId(), ticker, mercado)) {
+            throw new IllegalArgumentException("Ticker já cadastrado nesta corretora");
+        }
         Acao acao = cotacaoService.buscar(mercado, ticker);
-        acao.setCorretora(corretora); // <-- associa a corretora
-        acao.setUsuario(getAuthenticatedUser());
+        acao.setTickerCatalogo(acao.getTicker());
+        acao.setCorretora(corretora);
         return repository.save(acao);
     }
 
     public List<Acao> listar() {
-        return repository.findByUsuarioId(getAuthenticatedUser().getId());
+        return repository.findByUsuarioIdOrUsuarioIsNull(getAuthenticatedUser().getId());
     }
 
     public List<com.crt.dto.AcaoDisponivelDTO> listarDisponiveis() {
@@ -69,17 +73,25 @@ public class AcaoService {
     public Acao buscarPorId(Long id) {
         return repository
                 .findByIdAndUsuarioId(id, getAuthenticatedUser().getId())
+                .or(() -> repository.findByIdAndUsuarioIsNull(id))
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Ação não encontrada"));
     }
 
     public Acao buscarPorTicker(String ticker) {
         return repository
                 .findByTickerAndUsuarioId(ticker, getAuthenticatedUser().getId())
+                .or(() -> repository.findFirstByTickerAndUsuarioIsNullOrderById(ticker))
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Ticker não encontrado"));
     }
 
     public Acao atualizarCotacao(Long id) {
-        Acao acao = buscarPorId(id);
+        Acao acao =
+                repository
+                        .findByIdAndUsuarioIsNull(id)
+                        .orElseThrow(
+                                () ->
+                                        new RecursoNaoEncontradoException(
+                                                "Ativo não encontrado no catálogo"));
         Acao atualizada = cotacaoService.buscar(acao.getMercado(), acao.getTicker());
         acao.setCotacaoAtual(atualizada.getCotacaoAtual());
         acao.setDataHoraCotacao(LocalDateTime.now());

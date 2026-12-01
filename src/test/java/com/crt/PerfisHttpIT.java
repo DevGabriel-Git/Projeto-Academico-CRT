@@ -35,7 +35,7 @@ class PerfisHttpIT {
                                 .build());
         try {
             assertThat(statusAdmin(null)).isEqualTo(401);
-            var token = jwt.generateToken(usuario.getEmail());
+            var token = jwt.generateToken(usuario);
             assertThat(statusAdmin(token)).isEqualTo(403);
             usuario.setPerfil(Perfil.ADMIN);
             usuarios.saveAndFlush(usuario);

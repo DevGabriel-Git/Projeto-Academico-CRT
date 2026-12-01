@@ -20,6 +20,6 @@ public record CarteiraResponse(
                 carteira.getPrecoMedio(),
                 carteira.getDataAtualizacao(),
                 AcaoResponse.from(carteira.getAcao()),
-                CorretoraResponse.from(carteira.getCorretora()));
+                CorretoraResponse.from(carteira.getCorretora(), carteira.getUsuario().getId()));
     }
 }

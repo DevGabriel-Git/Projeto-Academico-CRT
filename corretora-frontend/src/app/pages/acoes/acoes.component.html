@@ -2,12 +2,12 @@
   <header class="page-heading">
     <div>
       <p class="eyebrow">De olho nas suas escolhas</p>
-      <h1>Meus ativos</h1>
-      <p>Cotações salvas, favoritos e atalhos para sua próxima operação.</p>
+      <h1>Ativos disponíveis</h1>
+      <p>Consulte os ativos e escolha quais adicionar à carteira.</p>
     </div>
-    <button class="button primary" (click)="openCreate()">
-      <crt-icon name="plus" />Adicionar ativo
-    </button>
+    @if (isAdmin) {
+      <button class="button primary" (click)="openCreate()"><crt-icon name="plus" />Cadastrar ativo</button>
+    }
   </header>
   @if (store.error()) {
     <p class="notice error" role="alert">
@@ -15,11 +15,13 @@
       <button class="text-button" (click)="store.load()">Tentar novamente</button>
     </p>
   }
-  <div class="segmented" style="margin-bottom: 20px" aria-label="Visão dos ativos">
-    <button [class.selected]="!catalogOpen" (click)="catalogOpen = false">Meus ativos</button
-    ><button [class.selected]="catalogOpen" (click)="explore()">Explorar catálogo</button>
-  </div>
-  @if (catalogOpen) {
+  @if (isAdmin) {
+    <div class="segmented" style="margin-bottom: 20px" aria-label="Visão dos ativos">
+      <button [class.selected]="!catalogOpen" (click)="catalogOpen = false">Ativos cadastrados</button>
+      <button [class.selected]="catalogOpen" (click)="explore()">Buscar tickers no provedor</button>
+    </div>
+  }
+  @if (isAdmin && catalogOpen) {
     <article class="panel">
       <div class="toolbar">
         <label class="search-field"
@@ -141,16 +143,21 @@
                   </td>
                   <td>
                     <div class="actions">
+                      @if (isAdmin && stock.catalogo) {
                       <button
                         class="icon-button"
                         [disabled]="refreshing().includes(stock.id)"
                         [attr.aria-label]="'Atualizar cotação de ' + stock.ticker"
                         (click)="refresh(stock)"
                       >
-                        <crt-icon name="refresh" /></button
-                      ><a class="button" routerLink="/carteira" [queryParams]="{ acaoId: stock.id }"
-                        >Operar <crt-icon name="arrow"
-                      /></a>
+                        <crt-icon name="refresh" />
+                      </button>
+                      }
+                      @if (!isAdmin && stock.catalogo) {
+                        <a class="button" routerLink="/carteira" [queryParams]="{ acaoId: stock.id }">
+                          Adicionar à carteira <crt-icon name="arrow" />
+                        </a>
+                      }
                     </div>
                   </td>
                 </tr>
@@ -170,10 +177,12 @@
             {{
               onlyFavorites
                 ? 'Marque a estrela nos ativos para reunir seus favoritos aqui.'
-                : 'Adicione um ativo ou ajuste os filtros para começar a acompanhar.'
+                : 'Os ativos cadastrados pela administração aparecem aqui.'
             }}
           </p>
-          <button class="button primary" (click)="openCreate()">Adicionar ativo</button>
+          @if (isAdmin) {
+            <button class="button primary" (click)="openCreate()">Cadastrar ativo</button>
+          }
         </div>
       }
     </article>
@@ -183,7 +192,7 @@
     </p>
   }
 </section>
-<crt-dialog [open]="modal" title="Adicionar ativo" [busy]="saving()" (dismissed)="modal = false"
+<crt-dialog [open]="isAdmin && modal" title="Cadastrar ativo" [busy]="saving()" (dismissed)="modal = false"
   ><div class="stack">
     <label class="field"
       >Ticker<input
@@ -200,7 +209,9 @@
       >Corretora<select [(ngModel)]="brokerCnpj">
         <option value="">Selecione uma corretora</option>
         @for (broker of store.brokers(); track broker.id) {
-          <option [value]="broker.cnpj">{{ broker.nomeFantasia || broker.razaoSocial }}</option>
+          @if (broker.catalogo) {
+            <option [value]="broker.cnpj">{{ broker.nomeFantasia || broker.razaoSocial }}</option>
+          }
         }
       </select></label
     >
@@ -215,7 +226,7 @@
   <footer class="dialog-footer">
     <button class="button" [disabled]="saving()" (click)="modal = false">Cancelar</button
     ><button class="button primary" [disabled]="saving()" (click)="save()">
-      {{ saving() ? 'Consultando...' : 'Adicionar ativo' }}
+      {{ saving() ? 'Consultando...' : 'Cadastrar ativo' }}
     </button>
   </footer></crt-dialog
 >

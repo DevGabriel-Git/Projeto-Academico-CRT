@@ -24,7 +24,7 @@ export class AcaoService {
 
   cadastrar(ticker: string, mercado: string, cnpj: string): Observable<Acao> {
     return this.http.post<Acao>(
-      `${this.api}/acoes?ticker=${ticker}&mercado=${mercado}&cnpj=${cnpj}`, {}
+      `${this.api}/acoes`, {}, { params: { ticker, mercado, cnpj } }
     );
   }
 
